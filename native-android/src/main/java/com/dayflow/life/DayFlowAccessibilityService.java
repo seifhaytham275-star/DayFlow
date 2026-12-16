@@ -1,0 +1,7 @@
+package com.dayflow.life;
+import android.accessibilityservice.AccessibilityService;import android.view.accessibility.AccessibilityEvent;import android.content.Intent;import org.json.JSONArray;
+public class DayFlowAccessibilityService extends AccessibilityService {
+ private String last="";
+ @Override public void onAccessibilityEvent(AccessibilityEvent e){if(e==null||e.getPackageName()==null)return;String pkg=e.getPackageName().toString();if(pkg.equals(getPackageName())||pkg.equals(last))return;android.content.SharedPreferences p=getSharedPreferences("dayflow",0);if(!p.getBoolean("focus_active",false))return;if(System.currentTimeMillis()>=p.getLong("focus_until",0)){p.edit().putBoolean("focus_active",false).apply();return;}try{JSONArray a=new JSONArray(p.getString("blocked_packages","[]"));for(int n=0;n<a.length();n++)if(pkg.equals(a.getString(n))){last=pkg;Intent block=new Intent(this,BlockActivity.class);block.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);startActivity(block);break;}}catch(Exception ignored){} }
+ @Override public void onInterrupt(){} @Override protected void onServiceConnected(){super.onServiceConnected();last="";}
+}
