@@ -1,6 +1,7 @@
 import { useEffect,useMemo,useState } from "react";
 import { Activity,AlarmClock,ArrowUpRight,BookOpen,CalendarDays,Check,ChevronRight,Code2,Compass, Dumbbell,Flame,Focus,GraduationCap,Heart,Lock,MapPin,Moon,Plus,Settings,ShieldCheck,Sun,Target,Timer,Trash2,Zap } from "lucide-react";
 import { Coordinates,PrayerTimes,CalculationMethod,Qibla } from "adhan";
+import { LocalNotifications } from "@capacitor/local-notifications";
 import { Native,isNative } from "./native";
 type Task={id:string;text:string;done:boolean;area:string}; type AppItem={packageName:string;label:string};
 const read=(k:string,d:any)=>{try{return JSON.parse(localStorage.getItem(k)||"null")??d}catch{return d}};
@@ -13,6 +14,7 @@ function App(){
  useEffect(()=>save("df_tasks",tasks),[tasks]); useEffect(()=>save("df_habits",habits),[habits]); useEffect(()=>save("df_habits_done_"+dateKey(),doneHabits),[doneHabits]); useEffect(()=>{localStorage.setItem("df_notes",notes)},[notes]); useEffect(()=>save("df_prayers_"+dateKey(),prayerDone),[prayerDone]);
  useEffect(()=>{if(!focus)return;const t=setInterval(()=>setSeconds(s=>{if(s<=1){setFocus(false);Native.setFocusActive({active:false}).catch(()=>{});return 0}return s-1}),1000);return()=>clearInterval(t)},[focus]);
  const prayers=useMemo(()=>{const c=new Coordinates(coords.lat,coords.lng);const p=new PrayerTimes(c,new Date(),CalculationMethod.Egyptian());return {Fajr:p.fajr,Sunrise:p.sunrise,Dhuhr:p.dhuhr,Asr:p.asr,Maghrib:p.maghrib,Isha:p.isha}},[coords]);
+ useEffect(()=>{if(!isNative())return;let alive=true;(async()=>{try{const permission=await LocalNotifications.requestPermissions();if(permission.display!=="granted"||!alive)return;const pending=await LocalNotifications.getPending();if(pending.notifications.length)await LocalNotifications.cancel({notifications:pending.notifications});const notifications:any[]=[];for(let day=0;day<5;day++){const date=new Date();date.setDate(date.getDate()+day);const p=new PrayerTimes(new Coordinates(coords.lat,coords.lng),date,CalculationMethod.Egyptian());const daily=[["Fajr",p.fajr],["Dhuhr",p.dhuhr],["Asr",p.asr],["Maghrib",p.maghrib],["Isha",p.isha]] as const;for(const [name,at] of daily){if(at.getTime()>Date.now())notifications.push({id:Math.floor(at.getTime()/1000)%2147483000,title:name+" prayer",body:"It is time for "+name+". Take a moment to pause.",schedule:{at},sound:"default"});}}if(notifications.length)await LocalNotifications.schedule({notifications});}catch(e){console.warn("Prayer notifications could not be scheduled",e)}})();return()=>{alive=false}},[coords]);
  const nextPrayer=useMemo(()=>{const now=new Date();const upcoming=prayerNames.map(n=>({name:n,time:prayers[n]})).filter(x=>x.time>now);return upcoming[0]||{name:"Fajr",time:new Date(prayers.Fajr.getTime()+86400000)}},[prayers]);
  const progress=tasks.length?Math.round(tasks.filter(t=>t.done).length/tasks.length*100):0;
  const addTask=()=>{if(!newTask.trim())return;setTasks(v=>[{id:Date.now().toString(),text:newTask.trim(),done:false,area:tab==="Student"?"Student":tab==="Developer"?"Developer":"General"},...v]);setNewTask("")};
