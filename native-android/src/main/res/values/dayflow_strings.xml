@@ -1,0 +1,1 @@
+<resources><string name="dayflow_accessibility_description">DayFlow uses this service only to detect when a selected distracting app is opened during a focus session.</string><string name="dayflow_accessibility_label">DayFlow Focus Guard</string></resources>
